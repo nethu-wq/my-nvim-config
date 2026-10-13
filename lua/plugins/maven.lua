@@ -19,10 +19,8 @@ return {
           close_on_exit = false,
           on_open = function(term)
             vim.cmd("startinsert!")
+            -- normal mode only: a terminal-mode q would swallow q typed into the program
             local opts = { buffer = term.bufnr, silent = true }
-            vim.keymap.set("t", "q", function()
-              term:close()
-            end, opts)
             vim.keymap.set("n", "q", function()
               term:close()
             end, opts)
@@ -31,8 +29,8 @@ return {
         t:toggle()
       end
 
-      local function find_root()
-        local path = vim.fn.getcwd()
+      local function search_up(path)
+        path = path:gsub("/", "\\")
         for _ = 1, 6 do
           if vim.fn.filereadable(path .. "\\pom.xml") == 1 then
             return path
@@ -46,19 +44,32 @@ return {
         return nil
       end
 
-      local function artifact_id(root)
-        local ok, iter = pcall(io.lines, root .. "\\pom.xml")
-        if not ok then
-          return "app"
-        end
-        for line in iter do
-          local id = line:match("<artifactId>(.+)</artifactId>")
-          if id then
-            return id
-          end
-        end
-        return "app"
+      -- Search up from the current file's folder, then from the cwd
+      local function find_root()
+        local file = vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) or ""
+        local root = file ~= "" and search_up(vim.fn.fnamemodify(file, ":p:h"))
+        return root or search_up(vim.fn.getcwd())
       end
+
+      -- Batch script that builds, then runs the jar Maven actually produced
+      -- (name-version.jar, a custom finalName, ...), skipping sources/javadoc
+      -- jars and the original-*.jar left behind by shade/spring-boot repackaging
+      local build_and_run = [[
+@echo off
+cd /d "%s"
+echo Building...
+call mvn clean package -q || exit /b 1
+for %%%%j in (target\*.jar) do (
+  echo %%%%~nj| findstr /i /e /c:"-sources" /c:"-javadoc" >nul || (
+    echo %%%%~nj| findstr /i /b /c:"original-" >nul || (
+      echo Running %%%%~nxj...
+      java -jar "%%%%j"
+      exit /b
+    )
+  )
+)
+echo No runnable jar found in target\
+]]
 
       local function write_file(path, content)
         vim.fn.mkdir(vim.fn.fnamemodify(path, ":h"), "p")
@@ -98,8 +109,7 @@ return {
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
     <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <mainClass>%s.Main</mainClass>
     </properties>
@@ -201,14 +211,10 @@ class MainTest {
           vim.notify("No pom.xml found.", vim.log.levels.ERROR)
           return
         end
-        local jar = root .. "\\target\\" .. artifact_id(root) .. ".jar"
-        run_in_term(
-          string.format(
-            'cd /d "%s" && echo Building... && mvn clean package -q && echo Running... && java -jar "%s"',
-            root,
-            jar
-          )
-        )
+        local script = vim.fn.tempname() .. ".cmd"
+        local lines = vim.split(string.format(build_and_run, root), "\n")
+        vim.fn.writefile(vim.tbl_map(function(l) return l .. "\r" end, lines), script)
+        run_in_term('"' .. script .. '"')
       end, { desc = "Maven: Build & Run" })
 
       vim.keymap.set("n", "<leader>mr", function()

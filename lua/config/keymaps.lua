@@ -8,7 +8,7 @@ vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit Insert mode" })
 vim.keymap.set("n", "<leader>r", function()
   if vim.bo.filetype == "python" then
     require("toggleterm.terminal").Terminal
-      :new({ cmd = "python " .. vim.fn.expand("%:p"), direction = "float", close_on_exit = false })
+      :new({ cmd = "python " .. vim.fn.shellescape(vim.fn.expand("%:p")), direction = "float", close_on_exit = false })
       :toggle()
   end
 end, { desc = "Run Python file" })
