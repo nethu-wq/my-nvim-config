@@ -8,39 +8,11 @@ return {
   },
   { "rose-pine/neovim", name = "rose-pine" },
 
-  -- 2. Language Support (Extras)
-  { import = "lazyvim.plugins.extras.lang.typescript" },
-  { import = "lazyvim.plugins.extras.lang.json" },
-  { import = "lazyvim.plugins.extras.lang.java" },
-
-  -- 3. Treesitter (Syntax Highlighting)
-  {
-    "nvim-treesitter/nvim-treesitter",
-    opts = function(_, opts)
-      vim.list_extend(opts.ensure_installed, {
-        "bash",
-        "html",
-        "javascript",
-        "json",
-        "lua",
-        "markdown",
-        "markdown_inline",
-        "python",
-        "query",
-        "regex",
-        "tsx",
-        "typescript",
-        "vim",
-        "yaml",
-      })
-    end,
-  },
-
   -- 4. Mason (LSP/Linter/Formatter Manager)
   {
     "mason-org/mason.nvim",
     opts = {
-      ensure_installed = { "stylua", "shellcheck", "shfmt", "flake8", "black" },
+      ensure_installed = { "shellcheck" },
     },
   },
 
@@ -49,7 +21,7 @@ return {
     "xiyaowong/transparent.nvim",
     config = function()
       require("transparent").setup({
-        extra_groups = { "NormalFloat", "NvimTreeNormal" },
+        extra_groups = { "NormalFloat" },
       })
     end,
   },
@@ -106,11 +78,7 @@ return {
     "sphamba/smear-cursor.nvim",
     event = "VeryLazy",
     opts = {
-      smear_between_buffers = true,
-      smear_between_neighbor_lines = true,
-      scroll_buffer_space = true,
       legacy_computing_symbols_support = true,
-      smear_rainbow = false,
     },
   },
   {
@@ -145,23 +113,6 @@ return {
   },
 
   -- 9. Utilities
-  {
-    "NvChad/nvim-colorizer.lua",
-    opts = { user_default_options = { names = true, mode = "virtualtext", virtualtext = "■" } },
-  },
-  {
-    "folke/noice.nvim",
-    event = "VeryLazy",
-    opts = {
-      lsp = {
-        override = {
-          ["vim.lsp.util.convert_input_to_markdown_lines"] = true,
-          ["vim.lsp.util.stylize_markdown"] = true,
-        },
-      },
-      presets = { bottom_search = true, command_palette = true, long_message_to_split = true, inc_rename = true },
-    },
-  },
 
   -- 9. Snacks Dashboard
   {
@@ -194,10 +145,6 @@ return {
         },
       },
     },
-    config = function(_, opts)
-      vim.api.nvim_set_hl(0, "SnacksDashboardHeader", { fg = "#f38ba8" })
-      require("snacks").setup(opts)
-    end,
   },
 
   -- 10. Fun Stuff (Duck & Snow)
@@ -230,7 +177,6 @@ return {
   { "folke/drop.nvim", lazy = true },
 
   -- 11. Helper Tools
-  { "stevearc/dressing.nvim", opts = { input = { enabled = true, border = "rounded" } } },
   {
     "mg979/vim-visual-multi",
     init = function()
@@ -239,7 +185,7 @@ return {
   },
   {
     "uga-rosa/ccc.nvim",
-    opts = { highlighter = { auto_enable = true, lsp = true } },
+    opts = {},
     keys = { { "<leader>cp", "<cmd>CccPick<cr>", desc = "Color Picker" } },
   },
 
@@ -297,22 +243,6 @@ return {
     opts = {
       options = {
         separator_style = "slant",
-        show_close_icon = true,
-        show_buffer_close_icons = true,
-        diagnostics = "nvim_lsp",
-        diagnostics_indicator = function(_, _, diag)
-          local icons = { error = " ", warning = " " }
-          local s = ""
-          for key, n in pairs(diag) do
-            if icons[key] then
-              s = s .. icons[key] .. n
-            end
-          end
-          return s
-        end,
-        offsets = {
-          { filetype = "neo-tree", text = "Explorer", highlight = "Directory", text_align = "center" },
-        },
       },
     },
   },

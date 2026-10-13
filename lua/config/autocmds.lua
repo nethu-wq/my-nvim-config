@@ -16,14 +16,10 @@ vim.api.nvim_create_autocmd("User", {
   pattern = "SnacksDashboardOpened",
   once = true,
   callback = function()
-    local drop_colors = { "#ff563d", "#5eb387", "#b652af", "#ffc2a1", "#89b4fa", "#cba6f7" }
     require("drop").setup({
       theme = "snow",
       max = 80,
       interval = 50,
-      wind = 2,
-      drift = function() return math.random(-1, 1) end,
-      color_override = function(x) return drop_colors[(x % #drop_colors) + 1] end,
     })
   end,
 })

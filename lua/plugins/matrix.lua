@@ -10,7 +10,7 @@ return {
       indent = {
         enable = true,
         chars = { "│", "¦", "┆", "┊" },
-        style = { "#fab387" }, -- Matches your peach cursor
+        style = { "#fab387" },
       },
     },
   },
