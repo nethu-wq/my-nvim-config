@@ -15,15 +15,9 @@ local function notify(msg, level)
   vim.notify(msg, level or vim.log.levels.INFO, { title = "Spring" })
 end
 
-local join = project.join
-
--- Windows paths are case-insensitive, Linux ones aren't
 local function same_or_inside(path, dir)
-  path = vim.fs.normalize(path)
-  dir = vim.fs.normalize(dir)
-  if project.is_win then
-    path, dir = path:lower(), dir:lower()
-  end
+  path = vim.fs.normalize(path):lower()
+  dir = vim.fs.normalize(dir):lower()
   return path == dir or vim.startswith(path, dir .. "/")
 end
 
@@ -41,7 +35,7 @@ end
 -- Profiles from src/main/resources/application-<profile>.{yml,yaml,properties}
 local function profiles(root)
   local names = {}
-  for _, file in ipairs(vim.fn.globpath(join(root, "src", "main", "resources"), "application-*", false, true)) do
+  for _, file in ipairs(vim.fn.globpath(root .. "\\src\\main\\resources", "application-*", false, true)) do
     local name = vim.fn.fnamemodify(file, ":t"):match("^application%-(.+)%.%a+$")
     if name and not vim.tbl_contains(names, name) then
       table.insert(names, name)
@@ -138,7 +132,7 @@ local function run_app(opts)
       cmd = cmd .. " --debug-jvm" -- port 5005; Gradle waits for the debugger to attach
     end
   end
-  app = project.run_in_term(project.cd_and(root, cmd), {
+  app = project.run_in_term(string.format('cd /d "%s" && %s', root, cmd), {
     env = opts.profile and { SPRING_PROFILES_ACTIVE = opts.profile } or nil,
   })
   if opts.profile then
@@ -442,17 +436,10 @@ local function url_encode(s)
   end))
 end
 
--- Command that unpacks `zip` into `dest`. Windows' own tar (bsdtar) unpacks zips; GNU tar
--- (Git's on Windows, the default on Linux) can't, so Linux uses unzip, or bsdtar if present.
-local function unzip_cmd(zip, dest)
-  if project.is_win then
-    local system_tar = (vim.env.SystemRoot or "C:\\Windows") .. "\\System32\\tar.exe"
-    return { vim.fn.executable(system_tar) == 1 and system_tar or "tar", "-xf", zip, "-C", dest }
-  elseif vim.fn.executable("unzip") == 1 then
-    return { "unzip", "-q", zip, "-d", dest }
-  elseif vim.fn.executable("bsdtar") == 1 then
-    return { "bsdtar", "-xf", zip, "-C", dest }
-  end
+-- Windows' own tar (bsdtar) unpacks zips; Git's GNU tar on PATH can't
+local function tar()
+  local system_tar = (vim.env.SystemRoot or "C:\\Windows") .. "\\System32\\tar.exe"
+  return vim.fn.executable(system_tar) == 1 and system_tar or "tar"
 end
 
 local function generate(params, dir)
@@ -474,13 +461,7 @@ local function generate(params, dir)
       notify("Spring Initializr failed: " .. msg, vim.log.levels.ERROR)
       return
     end
-    local cmd = unzip_cmd(zip, vim.fn.fnamemodify(dir, ":h"))
-    if not cmd then
-      vim.fn.delete(zip)
-      notify("Can't unpack the project: install unzip (sudo apt install unzip)", vim.log.levels.ERROR)
-      return
-    end
-    vim.system(cmd, {}, vim.schedule_wrap(function(unzip)
+    vim.system({ tar(), "-xf", zip, "-C", vim.fn.fnamemodify(dir, ":h") }, {}, vim.schedule_wrap(function(unzip)
       vim.fn.delete(zip)
       if unzip.code ~= 0 then
         notify("Unpacking failed: " .. (unzip.stderr or ""), vim.log.levels.ERROR)
@@ -488,7 +469,7 @@ local function generate(params, dir)
       end
       local main = vim.fs.find(function(name)
         return name:match("Application%.java$") ~= nil
-      end, { path = join(dir, "src", "main"), type = "file", limit = 1 })[1]
+      end, { path = dir .. "\\src\\main", type = "file", limit = 1 })[1]
       vim.cmd.edit(vim.fn.fnameescape(main or dir))
       notify("Project '" .. params.artifactId .. "' created. <leader>jr runs it, <leader>jd debugs it.")
     end))
@@ -501,7 +482,7 @@ function M.new_project()
       if not name or name == "" then
         return
       end
-      local dir = join(vim.fn.getcwd(), name)
+      local dir = vim.fn.getcwd() .. "\\" .. name
       if vim.fn.isdirectory(dir) == 1 then
         notify(dir .. " already exists", vim.log.levels.ERROR)
         return
@@ -675,10 +656,10 @@ function M.add_starters()
   end
   local build_file, kts
   if tool == "maven" then
-    build_file = join(root, "pom.xml")
+    build_file = root .. "\\pom.xml"
   else
-    kts = vim.fn.filereadable(join(root, "build.gradle.kts")) == 1
-    build_file = join(root, kts and "build.gradle.kts" or "build.gradle")
+    kts = vim.fn.filereadable(root .. "\\build.gradle.kts") == 1
+    build_file = root .. (kts and "\\build.gradle.kts" or "\\build.gradle")
   end
   local boot = boot_version(read_lines(build_file))
 
@@ -745,16 +726,16 @@ function M.dependency_tree()
     return
   end
   local task = tool == "maven" and "dependency:tree" or "dependencies --configuration runtimeClasspath"
-  project.run_in_term(project.cd_and(root, project.build_cmd(root, tool) .. " " .. task))
+  project.run_in_term(string.format('cd /d "%s" && %s %s', root, project.build_cmd(root, tool), task))
 end
 
 -- server.port from application.properties / application.yml, else 8080
 local function server_port(root)
-  local resources = join(root, "src", "main", "resources")
-  local ok, lines = pcall(vim.fn.readfile, join(resources, "application.properties"))
+  local resources = root .. "\\src\\main\\resources\\"
+  local ok, lines = pcall(vim.fn.readfile, resources .. "application.properties")
   local port = ok and table.concat(lines, "\n"):match("server%.port%s*[=:]%s*(%d+)")
   if not port then
-    ok, lines = pcall(vim.fn.readfile, join(resources, "application.yml"))
+    ok, lines = pcall(vim.fn.readfile, resources .. "application.yml")
     port = ok and table.concat(lines, "\n"):match("server:%s*\n%s+port:%s*(%d+)")
   end
   return port or "8080"
@@ -766,7 +747,7 @@ function M.http_requests()
   if not root then
     return
   end
-  local file = join(root, "requests.http")
+  local file = root .. "\\requests.http"
   if vim.fn.filereadable(file) == 0 then
     local base = "http://localhost:" .. server_port(root)
     vim.fn.writefile({

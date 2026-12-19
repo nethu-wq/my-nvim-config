@@ -1,33 +1,17 @@
 -- Builds on the lang.java extra (jdtls, debugging, test runner, refactor keymaps),
 -- plus the Spring Boot language server. Spring run/debug keymaps are in spring.lua.
 
-local is_win = vim.fn.has("win32") == 1
-local java_bin = is_win and "/bin/java.exe" or "/bin/java"
-
--- Newest installed JDK 25, so Java updates (25.0.2 -> 25.0.3) don't need a config change.
--- Windows: C:/Program Files/<vendor>/jdk-25*. Linux/WSL: apt's /usr/lib/jvm (openjdk-25-jdk,
--- temurin-25-jdk), SDKMAN's 25.* candidates, or $JAVA_HOME when it is a JDK 25.
+-- Newest installed JDK 25, so Java updates (25.0.2 -> 25.0.3) don't need a config change
 local function find_jdk25()
   local dirs = {}
-  if is_win then
-    for _, vendor in ipairs({ "Java", "Eclipse Adoptium", "Microsoft" }) do
-      vim.list_extend(dirs, vim.fn.glob("C:/Program Files/" .. vendor .. "/jdk-25*", false, true))
-    end
-  else
-    vim.list_extend(dirs, vim.fn.glob("/usr/lib/jvm/*-25*", false, true))
-    vim.list_extend(dirs, vim.fn.glob("~/.sdkman/candidates/java/25*", false, true))
-    local home = vim.env.JAVA_HOME
-    if home and home ~= "" and vim.fs.basename(home):find("25") then
-      table.insert(dirs, home)
-    end
+  for _, vendor in ipairs({ "Java", "Eclipse Adoptium", "Microsoft" }) do
+    vim.list_extend(dirs, vim.fn.glob("C:/Program Files/" .. vendor .. "/jdk-25*", false, true))
   end
   dirs = vim.tbl_filter(function(dir)
-    return vim.fn.executable(dir .. java_bin) == 1
+    return vim.fn.executable(dir .. "/bin/java.exe") == 1
   end, dirs)
-  -- jdk-25.0.2, java-25-openjdk-amd64, 25.0.1-tem: the version is the first run of digits and dots
   local function version(dir)
-    local v = vim.fs.basename(dir):match("%d+[%d%.]*")
-    return v and vim.version.parse(v, { strict = false }) or vim.version.parse("0")
+    return vim.version.parse(vim.fs.basename(dir):gsub("^jdk%-", ""), { strict = false }) or vim.version.parse("0")
   end
   table.sort(dirs, function(a, b)
     return vim.version.gt(version(a), version(b))
@@ -58,7 +42,7 @@ return {
     opts = function(_, opts)
       if jdk25 then
         -- Run jdtls itself on JDK 25, and compile projects against Java 25
-        table.insert(opts.cmd, "--java-executable=" .. jdk25 .. java_bin)
+        table.insert(opts.cmd, "--java-executable=" .. jdk25 .. "/bin/java.exe")
         opts.settings = vim.tbl_deep_extend("force", opts.settings or {}, {
           java = {
             configuration = {
@@ -69,8 +53,7 @@ return {
           },
         })
       else
-        local where = is_win and "C:/Program Files" or "/usr/lib/jvm (sudo apt install openjdk-25-jdk)"
-        vim.notify("No JDK 25 found in " .. where .. "; jdtls will use the default java", vim.log.levels.WARN)
+        vim.notify("No JDK 25 found under C:/Program Files; jdtls will use the default java", vim.log.levels.WARN)
       end
 
       opts.settings = vim.tbl_deep_extend("force", opts.settings or {}, {
@@ -177,7 +160,7 @@ return {
         false,
         true
       )[1],
-      java_cmd = jdk25 and jdk25 .. java_bin,
+      java_cmd = jdk25 and jdk25 .. "/bin/java.exe",
       log_file = vim.fn.stdpath("log") .. "/spring-boot-ls.log",
       -- only Spring Boot projects get a server (it's a 1 GB JVM); also checks sub-modules
       project_filter = function(root_dir)

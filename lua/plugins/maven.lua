@@ -28,23 +28,6 @@ for %%%%j in (%s\*.jar) do (
 echo No runnable jar found in %s\
 ]]
 
-      -- The same for sh (Linux / WSL / macOS)
-      local build_and_run_sh = [[
-cd %s || exit 1
-echo Building...
-%s || exit 1
-for j in %s/*.jar; do
-  [ -e "$j" ] || continue
-  n=$(basename "$j" .jar)
-  case "$n" in
-    *-sources|*-javadoc|*-plain|original-*) continue ;;
-  esac
-  echo "Running $(basename "$j")..."
-  exec java -jar "$j"
-done
-echo "No runnable jar found in %s/"
-]]
-
       -- Maven or Gradle task names for each action
       local tasks = {
         build = { maven = "clean package -q", gradle = "clean build -q" },
@@ -59,9 +42,8 @@ echo "No runnable jar found in %s/"
         if not root then
           return
         end
-        run_in_term(project.cd_and(root, project.build_cmd(root, tool) .. " " .. tasks[action][tool]))
+        run_in_term(string.format('cd /d "%s" && %s %s', root, project.build_cmd(root, tool), tasks[action][tool]))
       end
-      local join = project.join
 
       local function write_file(path, content)
         vim.fn.mkdir(vim.fn.fnamemodify(path, ":h"), "p")
@@ -83,13 +65,12 @@ echo "No runnable jar found in %s/"
         if group == "" then
           group = "com.example"
         end
-        local pkg = group:gsub("%.", project.sep)
+        local pkg = group:gsub("%.", "\\")
         local cwd = vim.fn.getcwd()
-        local base = join(cwd, name)
-        local main_file = join(base, "src", "main", "java", pkg, "Main.java")
+        local base = cwd .. "\\" .. name
 
         write_file(
-          join(base, "pom.xml"),
+          base .. "\\pom.xml",
           string.format(
             [[<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
@@ -158,7 +139,7 @@ echo "No runnable jar found in %s/"
         )
 
         write_file(
-          main_file,
+          base .. "\\src\\main\\java\\" .. pkg .. "\\Main.java",
           string.format(
             [[package %s;
 
@@ -174,7 +155,7 @@ public class Main {
         )
 
         write_file(
-          join(base, "src", "test", "java", pkg, "MainTest.java"),
+          base .. "\\src\\test\\java\\" .. pkg .. "\\MainTest.java",
           string.format(
             [[package %s;
 
@@ -191,11 +172,11 @@ class MainTest {
           )
         )
 
-        write_file(join(base, ".gitignore"), "target/\n*.class\n*.jar\n.idea/\n*.iml\n.vscode/\n")
-        vim.fn.mkdir(join(base, "src", "main", "resources"), "p")
-        vim.fn.mkdir(join(base, "src", "test", "resources"), "p")
+        write_file(base .. "\\.gitignore", "target/\n*.class\n*.jar\n.idea/\n*.iml\n.vscode/\n")
+        vim.fn.mkdir(base .. "\\src\\main\\resources", "p")
+        vim.fn.mkdir(base .. "\\src\\test\\resources", "p")
         vim.notify("Project '" .. name .. "' created! Use <leader>mb to build.", vim.log.levels.INFO)
-        vim.cmd("edit " .. vim.fn.fnameescape(main_file))
+        vim.cmd("edit " .. vim.fn.fnameescape(base .. "\\src\\main\\java\\" .. pkg .. "\\Main.java"))
       end, { desc = "Maven: New project" })
 
       vim.keymap.set("n", "<leader>mb", function()
@@ -204,17 +185,11 @@ class MainTest {
           return
         end
         local build = project.build_cmd(root, tool) .. " " .. tasks.build[tool]
-        local jars = tool == "maven" and "target" or join("build", "libs")
-        if project.is_win then
-          local script = vim.fn.tempname() .. ".cmd"
-          local lines = vim.split(string.format(build_and_run, root, build, jars, jars), "\n")
-          vim.fn.writefile(vim.tbl_map(function(l) return l .. "\r" end, lines), script)
-          run_in_term('"' .. script .. '"')
-        else
-          local script = vim.fn.tempname() .. ".sh"
-          vim.fn.writefile(vim.split(string.format(build_and_run_sh, project.quote(root), build, jars, jars), "\n"), script)
-          run_in_term("sh " .. project.quote(script))
-        end
+        local jars = tool == "maven" and "target" or "build\\libs"
+        local script = vim.fn.tempname() .. ".cmd"
+        local lines = vim.split(string.format(build_and_run, root, build, jars, jars), "\n")
+        vim.fn.writefile(vim.tbl_map(function(l) return l .. "\r" end, lines), script)
+        run_in_term('"' .. script .. '"')
       end, { desc = "Maven: Build & Run" })
 
       vim.keymap.set("n", "<leader>mr", function()
@@ -228,7 +203,7 @@ class MainTest {
         else
           task = tool == "maven" and "exec:java" or "run"
         end
-        run_in_term(project.cd_and(root, project.build_cmd(root, tool) .. " " .. task))
+        run_in_term(string.format('cd /d "%s" && %s %s', root, project.build_cmd(root, tool), task))
       end, { desc = "Maven: Run" })
 
       vim.keymap.set("n", "<leader>mt", function()
