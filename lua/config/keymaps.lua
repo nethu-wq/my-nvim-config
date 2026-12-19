@@ -7,8 +7,10 @@ vim.keymap.set("i", "jk", "<Esc>", { desc = "Exit Insert mode" })
 -- Run current Python file in floating terminal
 vim.keymap.set("n", "<leader>r", function()
   if vim.bo.filetype == "python" then
+    -- Linux/WSL often only has python3
+    local python = (vim.fn.has("win32") == 0 and vim.fn.executable("python3") == 1) and "python3" or "python"
     require("toggleterm.terminal").Terminal
-      :new({ cmd = "python " .. vim.fn.shellescape(vim.fn.expand("%:p")), direction = "float", close_on_exit = false })
+      :new({ cmd = python .. " " .. vim.fn.shellescape(vim.fn.expand("%:p")), direction = "float", close_on_exit = false })
       :toggle()
   end
 end, { desc = "Run Python file" })
