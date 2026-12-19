@@ -23,8 +23,10 @@ return {
   {
     "mrjones2014/smart-splits.nvim",
     lazy = false,
+    -- v3 ships no multiplexer support; WezTerm lives in its own backend plugin
+    dependencies = { "smart-splits-nvim/backend-wezterm" },
     opts = {
-      multiplexer_integration = "wezterm",
+      mux = { backend = "smart-splits-backend-wezterm" },
     },
     config = function(_, opts)
       local smart_splits = require("smart-splits")

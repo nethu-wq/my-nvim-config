@@ -17,7 +17,8 @@ A personal Neovim setup built on [LazyVim](https://github.com/LazyVim/LazyVim) w
 **Development**
 - Full Java setup via `nvim-jdtls` with LSP, autocompletion, and diagnostics
 - TypeScript, Python, JSON, Tailwind, Markdown language support
-- Maven workflow built in — create, build, run, and test Java projects without leaving Neovim
+- Maven workflow built in — create, build, run, and test Java projects without leaving Neovim (Gradle and wrappers work too)
+- Spring Boot support (`<leader>j`) — Spring Boot language server (application.yml/properties completion, beans, endpoints), Spring Initializr wizard, run/debug with profiles, add starters, HTTP client (kulala), database UI (dadbod), neotest test panel, Spring snippets
 - Aerial symbol outline sidebar
 - Refactoring tools (extract function/variable, inline variable)
 - Git diff viewer and file history via Diffview

@@ -4,7 +4,9 @@ Everything you need to install before cloning and running this Neovim config.
 
 ---
 
-## 1. Neovim (0.9 or later)
+## 1. Neovim (0.12 or later)
+
+The Spring Boot plugin needs 0.12+. To upgrade an existing install: `winget upgrade Neovim.Neovim`
 
 ```
 winget install Neovim.Neovim
@@ -47,6 +49,8 @@ After installing, make sure `clang` is on your PATH by restarting your terminal 
 clang --version
 ```
 
+The `tree-sitter` CLI that drives the build is installed by Mason automatically. Don't rely on `npm install -g tree-sitter-cli`: Neovim picks npm's extensionless shell script, which Windows can't run, and parser installs fail with `ENOENT`.
+
 ---
 
 ## 5. ripgrep and fd (for search)
@@ -70,14 +74,18 @@ winget install OpenJS.NodeJS
 
 ---
 
-## 7. Java JDK + Maven (for the Java workflow)
+## 7. Java JDK 25 + Maven (for the Java workflow)
 
 Required for Java autocompletion, error checking, and the built-in Maven commands (`<leader>mb`, `<leader>mn` etc). Skip this if you're not doing Java development.
 
 ```
-winget install Microsoft.OpenJDK.21
+winget install Microsoft.OpenJDK.25
 winget install Apache.Maven
 ```
+
+The config looks for JDK 25 under `C:\Program Files` (Microsoft, Eclipse Adoptium or Oracle builds all work) and runs jdtls on it.
+
+Gradle is optional: projects with a `gradlew.bat` wrapper (every Spring Initializr project has one) use that, and Maven projects with `mvnw.cmd` use their wrapper too.
 
 After installing, verify both are on your PATH:
 
@@ -85,6 +93,25 @@ After installing, verify both are on your PATH:
 java --version
 mvn --version
 ```
+
+---
+
+## 7b. Spring Boot (optional)
+
+Nothing extra to install by hand:
+
+- The Spring Boot language server (`vscode-spring-boot-tools`) and the XML server for `pom.xml` (`lemminx`) are installed by Mason on first launch. Check with `:Mason`, then restart Neovim once they are done.
+- `curl` and `tar`, used by the Spring Initializr wizard (`<leader>jn`) and the HTTP client, ship with Windows 10/11.
+
+One-time step for the test panel (neotest), run inside Neovim:
+
+```
+:NeotestJava setup
+```
+
+Optional, for the database UI (`<leader>D`): install the command-line client of the database you use (`psql`, `mysql`, `sqlite3`...) so vim-dadbod can connect.
+
+Troubleshooting: `:checkhealth spring_boot`, and the server log at `%LOCALAPPDATA%\nvim-data\spring-boot-ls.log`.
 
 ---
 

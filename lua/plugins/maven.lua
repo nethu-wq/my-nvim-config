@@ -5,62 +5,19 @@ return {
     lazy = false,
     dependencies = { "akinsho/toggleterm.nvim" },
     config = function()
-      local Terminal = require("toggleterm.terminal").Terminal
+      local project = require("config.project")
+      local run_in_term = project.run_in_term
 
-      local function run_in_term(cmd)
-        local t = Terminal:new({
-          cmd = string.format('cmd /k "%s"', cmd),
-          direction = "float",
-          float_opts = {
-            border = "rounded",
-            width = math.floor(vim.o.columns * 0.85),
-            height = math.floor(vim.o.lines * 0.80),
-          },
-          close_on_exit = false,
-          on_open = function(term)
-            vim.cmd("startinsert!")
-            -- normal mode only: a terminal-mode q would swallow q typed into the program
-            local opts = { buffer = term.bufnr, silent = true }
-            vim.keymap.set("n", "q", function()
-              term:close()
-            end, opts)
-          end,
-        })
-        t:toggle()
-      end
-
-      local function search_up(path)
-        path = path:gsub("/", "\\")
-        for _ = 1, 6 do
-          if vim.fn.filereadable(path .. "\\pom.xml") == 1 then
-            return path
-          end
-          local parent = vim.fn.fnamemodify(path, ":h")
-          if parent == path then
-            break
-          end
-          path = parent
-        end
-        return nil
-      end
-
-      -- Search up from the current file's folder, then from the cwd
-      local function find_root()
-        local file = vim.bo.buftype == "" and vim.api.nvim_buf_get_name(0) or ""
-        local root = file ~= "" and search_up(vim.fn.fnamemodify(file, ":p:h"))
-        return root or search_up(vim.fn.getcwd())
-      end
-
-      -- Batch script that builds, then runs the jar Maven actually produced
-      -- (name-version.jar, a custom finalName, ...), skipping sources/javadoc
-      -- jars and the original-*.jar left behind by shade/spring-boot repackaging
+      -- Batch script that builds, then runs the jar the build actually produced
+      -- (name-version.jar, a custom finalName, ...), skipping sources/javadoc jars,
+      -- Gradle's -plain.jar and the original-*.jar left behind by shade/spring-boot repackaging
       local build_and_run = [[
 @echo off
 cd /d "%s"
 echo Building...
-call mvn clean package -q || exit /b 1
-for %%%%j in (target\*.jar) do (
-  echo %%%%~nj| findstr /i /e /c:"-sources" /c:"-javadoc" >nul || (
+call %s || exit /b 1
+for %%%%j in (%s\*.jar) do (
+  echo %%%%~nj| findstr /i /e /c:"-sources" /c:"-javadoc" /c:"-plain" >nul || (
     echo %%%%~nj| findstr /i /b /c:"original-" >nul || (
       echo Running %%%%~nxj...
       java -jar "%%%%j"
@@ -68,8 +25,25 @@ for %%%%j in (target\*.jar) do (
     )
   )
 )
-echo No runnable jar found in target\
+echo No runnable jar found in %s\
 ]]
+
+      -- Maven or Gradle task names for each action
+      local tasks = {
+        build = { maven = "clean package -q", gradle = "clean build -q" },
+        test = { maven = "test", gradle = "test" },
+        clean = { maven = "clean", gradle = "clean" },
+        package = { maven = "package", gradle = "build" },
+      }
+
+      -- Run a build task in the project root (wrapper if the project has one)
+      local function run_task(action)
+        local root, tool = project.require_root()
+        if not root then
+          return
+        end
+        run_in_term(string.format('cd /d "%s" && %s %s', root, project.build_cmd(root, tool), tasks[action][tool]))
+      end
 
       local function write_file(path, content)
         vim.fn.mkdir(vim.fn.fnamemodify(path, ":h"), "p")
@@ -206,57 +180,48 @@ class MainTest {
       end, { desc = "Maven: New project" })
 
       vim.keymap.set("n", "<leader>mb", function()
-        local root = find_root()
+        local root, tool = project.require_root()
         if not root then
-          vim.notify("No pom.xml found.", vim.log.levels.ERROR)
           return
         end
+        local build = project.build_cmd(root, tool) .. " " .. tasks.build[tool]
+        local jars = tool == "maven" and "target" or "build\\libs"
         local script = vim.fn.tempname() .. ".cmd"
-        local lines = vim.split(string.format(build_and_run, root), "\n")
+        local lines = vim.split(string.format(build_and_run, root, build, jars, jars), "\n")
         vim.fn.writefile(vim.tbl_map(function(l) return l .. "\r" end, lines), script)
         run_in_term('"' .. script .. '"')
       end, { desc = "Maven: Build & Run" })
 
       vim.keymap.set("n", "<leader>mr", function()
-        local root = find_root()
+        local root, tool = project.require_root()
         if not root then
-          vim.notify("No pom.xml found.", vim.log.levels.ERROR)
           return
         end
-        run_in_term(string.format('cd /d "%s" && mvn exec:java', root))
+        local task
+        if project.is_spring(root) then
+          task = tool == "maven" and "spring-boot:run" or "bootRun"
+        else
+          task = tool == "maven" and "exec:java" or "run"
+        end
+        run_in_term(string.format('cd /d "%s" && %s %s', root, project.build_cmd(root, tool), task))
       end, { desc = "Maven: Run" })
 
       vim.keymap.set("n", "<leader>mt", function()
-        local root = find_root()
-        if not root then
-          vim.notify("No pom.xml found.", vim.log.levels.ERROR)
-          return
-        end
-        run_in_term(string.format('cd /d "%s" && mvn test', root))
+        run_task("test")
       end, { desc = "Maven: Test" })
 
       vim.keymap.set("n", "<leader>mc", function()
-        local root = find_root()
-        if not root then
-          vim.notify("No pom.xml found.", vim.log.levels.ERROR)
-          return
-        end
-        run_in_term(string.format('cd /d "%s" && mvn clean', root))
+        run_task("clean")
       end, { desc = "Maven: Clean" })
 
       vim.keymap.set("n", "<leader>mp", function()
-        local root = find_root()
-        if not root then
-          vim.notify("No pom.xml found.", vim.log.levels.ERROR)
-          return
-        end
-        run_in_term(string.format('cd /d "%s" && mvn package', root))
+        run_task("package")
       end, { desc = "Maven: Package JAR" })
 
       local ok, wk = pcall(require, "which-key")
       if ok then
         wk.add({
-          { "<leader>m", group = "Maven" },
+          { "<leader>m", group = "Maven/Gradle" },
           { "<leader>mn", desc = "New project" },
           { "<leader>mb", desc = "Build & Run" },
           { "<leader>mr", desc = "Run" },

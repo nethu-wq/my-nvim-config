@@ -78,15 +78,49 @@ leader+c+f-manual auto famatting for any file type.
   - <leader>hh — open menu
   - <M-1> <M-2> <M-3> <M-4> — jump to pinned file
 
-  Maven
-  - <leader>mn — new project (prompts for name + 
+  Maven / Gradle (uses mvnw / gradlew when the project has them)
+  - <leader>mn — new plain Java project (prompts for name + 
   group ID)
-  - <leader>mb — build & run (mvn clean package →
+  - <leader>mb — build & run (clean package/build →
    java -jar)
-  - <leader>mr — run (mvn exec:java)
-  - <leader>mt — test (mvn test)
-  - <leader>mc — clean (mvn clean)
+  - <leader>mr — run (exec:java / run; spring-boot:run / bootRun in Spring projects)
+  - <leader>mt — test
+  - <leader>mc — clean
   - <leader>mp — package JAR
+
+  Spring Boot (<leader>j)
+  - <leader>jn — new Spring project (Spring Initializr wizard: name, group, Maven/Gradle,
+  Boot version, Java version, packaging, then <Tab> to mark dependencies, <CR> to create)
+  - <leader>jr — run the app (spring-boot:run / bootRun)
+  - <leader>jp — run with a profile (lists application-<profile>.yml files)
+  - <leader>jR — run with debug port 5005 open, then <leader>ja to attach
+  - <leader>jd — debug the app (breakpoints, asks for a profile)
+  - <leader>ja — attach debugger to port 5005
+  - <leader>js — stop the app
+  - <leader>jo — show / hide the app's output
+  - <leader>je — list endpoints (@GetMapping etc.), jump to one
+  - <leader>jb — list beans
+  - <leader>jS — all Spring symbols
+  - <leader>jA — add starters to pom.xml / build.gradle (<Tab> marks several)
+  - <leader>jD — dependency tree
+  - <leader>jh — open requests.http for the project
+  - :SpringBoot — pick Beans / RequestMappings / Annotations / Prototype (plugin's own command)
+  - in application.yml / .properties: completion, hover docs, errors for unknown keys
+  - gd on a ${property} in @Value jumps to it in application.yml
+  - snippets: restcontroller, service, repository, entity, getmapping, postmapping,
+  putmapping, deletemapping, configprops, configuration, bean, controlleradvice,
+  springboottest, webmvctest, datajpatest, value, logger
+
+  HTTP client (kulala, in .http files)
+  - <leader>Rs — send request under cursor
+  - <leader>Rr — replay last request
+  - <leader>Rt — toggle headers / body
+  - <leader>Re — pick environment
+  - <leader>Rc — copy as curl, <leader>RC — paste from curl
+
+  Database (dadbod)
+  - <leader>D — toggle database UI (add a connection with A, open a query buffer)
+  - <leader>S in a query buffer — run the query
 
   Navigation / Tools
   - <leader>cs — aerial symbol outline toggle    
@@ -140,10 +174,22 @@ leader+c+f-manual auto famatting for any file type.
   - <leader>du — toggle debug UI (dap-ui)
   - <leader>de — eval expression (normal/visual)
 
-  Java Test Runner (jdtls, needs DAP installed)
-  - <leader>tt — run all tests in current class
+  Test Runner (neotest; first time run :NeotestJava setup)
+  - <leader>tt — run all tests in current file
   - <leader>tr — run nearest test
-  - <leader>tT — pick a test to run
+  - <leader>tT — run all test files
+  - <leader>td — debug nearest test
+  - <leader>tl — run last
+  - <leader>ts — test tree / summary panel
+  - <leader>to — show output, <leader>tO — output panel
+  - <leader>tS — stop
+  - <leader>tW — watch file (re-run on save)
+  - pass / fail signs show in the gutter
+
+  Java Test Runner (jdtls, in Java files)
+  - <leader>tj — run nearest test
+  - <leader>tJ — run all tests in current class
+  - <leader>tp — pick a test to run
 
   Java (jdtls) — in Java files
   - <leader>co — organize imports
@@ -155,4 +201,4 @@ leader+c+f-manual auto famatting for any file type.
   - <leader>cf — format now
   - saving a Java file auto-formats it (google-java-format, 4-space AOSP style)
   - completion never suggests java.awt.*, com.sun.*, sun.*, jdk.* (no more java.awt.List)
-  - breakpoints (<leader>db) work in test files too, then <leader>tr / <leader>tt to debug the test
+  - breakpoints (<leader>db) work in test files too, then <leader>td (neotest) or <leader>tj / <leader>tJ (jdtls) to debug the test

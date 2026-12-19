@@ -12,7 +12,9 @@ return {
   {
     "mason-org/mason.nvim",
     opts = {
-      ensure_installed = { "shellcheck" },
+      -- tree-sitter-cli builds treesitter parsers. npm's copy doesn't work here: nvim picks its
+      -- extensionless shell script, which Windows can't run (ENOENT). Mason's comes first on PATH.
+      ensure_installed = { "shellcheck", "tree-sitter-cli" },
     },
   },
 

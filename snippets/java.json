@@ -1,0 +1,229 @@
+{
+  "Spring RestController": {
+    "prefix": "restcontroller",
+    "description": "@RestController class with a base path",
+    "body": [
+      "@RestController",
+      "@RequestMapping(\"/${1:api}/${2:items}\")",
+      "public class ${3:${TM_FILENAME_BASE}} {",
+      "",
+      "    private final ${4:ItemService} ${5:itemService};",
+      "",
+      "    public $3($4 $5) {",
+      "        this.$5 = $5;",
+      "    }",
+      "",
+      "    $0",
+      "}"
+    ]
+  },
+  "Spring Controller (MVC)": {
+    "prefix": "controller",
+    "description": "@Controller class returning views",
+    "body": [
+      "@Controller",
+      "public class ${1:${TM_FILENAME_BASE}} {",
+      "",
+      "    @GetMapping(\"/${2:}\")",
+      "    public String ${3:index}(Model model) {",
+      "        $0",
+      "        return \"${4:index}\";",
+      "    }",
+      "}"
+    ]
+  },
+  "Spring Service": {
+    "prefix": "service",
+    "description": "@Service class with constructor injection",
+    "body": [
+      "@Service",
+      "public class ${1:${TM_FILENAME_BASE}} {",
+      "",
+      "    private final ${2:ItemRepository} ${3:itemRepository};",
+      "",
+      "    public $1($2 $3) {",
+      "        this.$3 = $3;",
+      "    }",
+      "",
+      "    $0",
+      "}"
+    ]
+  },
+  "Spring Component": {
+    "prefix": "component",
+    "description": "@Component class",
+    "body": ["@Component", "public class ${1:${TM_FILENAME_BASE}} {", "    $0", "}"]
+  },
+  "Spring Data JPA Repository": {
+    "prefix": "repository",
+    "description": "JpaRepository interface",
+    "body": [
+      "public interface ${1:${TM_FILENAME_BASE}} extends JpaRepository<${2:Item}, ${3:Long}> {",
+      "    $0",
+      "}"
+    ]
+  },
+  "JPA Entity": {
+    "prefix": "entity",
+    "description": "@Entity with generated id",
+    "body": [
+      "@Entity",
+      "@Table(name = \"${2:items}\")",
+      "public class ${1:${TM_FILENAME_BASE}} {",
+      "",
+      "    @Id",
+      "    @GeneratedValue(strategy = GenerationType.IDENTITY)",
+      "    private Long id;",
+      "",
+      "    $0",
+      "",
+      "    protected $1() {}",
+      "",
+      "    public Long getId() {",
+      "        return id;",
+      "    }",
+      "}"
+    ]
+  },
+  "GET mapping": {
+    "prefix": "getmapping",
+    "description": "@GetMapping handler",
+    "body": [
+      "@GetMapping(\"${1:/{id\\}}\")",
+      "public ${2:ResponseEntity<Item>} ${3:get}(${4:@PathVariable Long id}) {",
+      "    $0",
+      "}"
+    ]
+  },
+  "POST mapping": {
+    "prefix": "postmapping",
+    "description": "@PostMapping handler with a validated body",
+    "body": [
+      "@PostMapping",
+      "public ResponseEntity<${1:Item}> ${2:create}(@Valid @RequestBody ${3:CreateItemRequest} request) {",
+      "    $0",
+      "}"
+    ]
+  },
+  "PUT mapping": {
+    "prefix": "putmapping",
+    "description": "@PutMapping handler",
+    "body": [
+      "@PutMapping(\"/{id}\")",
+      "public ResponseEntity<${1:Item}> ${2:update}(@PathVariable Long id, @Valid @RequestBody ${3:UpdateItemRequest} request) {",
+      "    $0",
+      "}"
+    ]
+  },
+  "DELETE mapping": {
+    "prefix": "deletemapping",
+    "description": "@DeleteMapping handler",
+    "body": [
+      "@DeleteMapping(\"/{id}\")",
+      "public ResponseEntity<Void> ${1:delete}(@PathVariable Long id) {",
+      "    $0",
+      "    return ResponseEntity.noContent().build();",
+      "}"
+    ]
+  },
+  "ConfigurationProperties record": {
+    "prefix": "configprops",
+    "description": "@ConfigurationProperties record (enable with @ConfigurationPropertiesScan)",
+    "body": ["@ConfigurationProperties(prefix = \"${1:app}\")", "public record ${2:${TM_FILENAME_BASE}}(${3:String name}) {", "}"]
+  },
+  "Configuration class with Bean": {
+    "prefix": "configuration",
+    "description": "@Configuration class with a @Bean method",
+    "body": [
+      "@Configuration",
+      "public class ${1:${TM_FILENAME_BASE}} {",
+      "",
+      "    @Bean",
+      "    ${2:Object} ${3:bean}() {",
+      "        return $0;",
+      "    }",
+      "}"
+    ]
+  },
+  "Bean method": {
+    "prefix": "bean",
+    "description": "@Bean method",
+    "body": ["@Bean", "${1:Object} ${2:bean}() {", "    return $0;", "}"]
+  },
+  "RestControllerAdvice": {
+    "prefix": "controlleradvice",
+    "description": "Global exception handler returning ProblemDetail",
+    "body": [
+      "@RestControllerAdvice",
+      "public class ${1:${TM_FILENAME_BASE}} {",
+      "",
+      "    @ExceptionHandler(${2:IllegalArgumentException}.class)",
+      "    public ProblemDetail ${3:handle}($2 ex) {",
+      "        return ProblemDetail.forStatusAndDetail(HttpStatus.${4:BAD_REQUEST}, ex.getMessage());",
+      "    }",
+      "}"
+    ]
+  },
+  "SpringBootTest": {
+    "prefix": "springboottest",
+    "description": "@SpringBootTest integration test",
+    "body": [
+      "@SpringBootTest",
+      "class ${1:${TM_FILENAME_BASE}} {",
+      "",
+      "    @Test",
+      "    void ${2:contextLoads}() {",
+      "        $0",
+      "    }",
+      "}"
+    ]
+  },
+  "WebMvcTest": {
+    "prefix": "webmvctest",
+    "description": "@WebMvcTest slice test with MockMvc",
+    "body": [
+      "@WebMvcTest(${1:ItemController}.class)",
+      "class ${2:${TM_FILENAME_BASE}} {",
+      "",
+      "    @Autowired",
+      "    private MockMvc mockMvc;",
+      "",
+      "    @MockitoBean",
+      "    private ${3:ItemService} ${4:itemService};",
+      "",
+      "    @Test",
+      "    void ${5:returnsOk}() throws Exception {",
+      "        mockMvc.perform(get(\"${6:/api/items}\"))",
+      "                .andExpect(status().isOk());$0",
+      "    }",
+      "}"
+    ]
+  },
+  "DataJpaTest": {
+    "prefix": "datajpatest",
+    "description": "@DataJpaTest repository slice test",
+    "body": [
+      "@DataJpaTest",
+      "class ${1:${TM_FILENAME_BASE}} {",
+      "",
+      "    @Autowired",
+      "    private ${2:ItemRepository} ${3:repository};",
+      "",
+      "    @Test",
+      "    void ${4:savesAndFinds}() {",
+      "        $0",
+      "    }",
+      "}"
+    ]
+  },
+  "Value injection": {
+    "prefix": "value",
+    "description": "@Value field",
+    "body": ["@Value(\"\\${${1:app.property}${2::default}}\")", "private ${3:String} ${4:property};"]
+  },
+  "Slf4j Logger": {
+    "prefix": "logger",
+    "description": "SLF4J logger field",
+    "body": ["private static final Logger log = LoggerFactory.getLogger(${TM_FILENAME_BASE}.class);"]
+  }
+}
