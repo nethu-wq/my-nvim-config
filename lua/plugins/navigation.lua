@@ -36,6 +36,12 @@ return {
       vim.keymap.set("n", "<C-M-j>", smart_splits.move_cursor_down, { desc = "Move to lower split/pane" })
       vim.keymap.set("n", "<C-M-k>", smart_splits.move_cursor_up, { desc = "Move to upper split/pane" })
       vim.keymap.set("n", "<C-M-l>", smart_splits.move_cursor_right, { desc = "Move to right split/pane" })
+
+      -- Ctrl+Alt+arrows resize; WezTerm hands these keys to nvim while it's focused
+      vim.keymap.set("n", "<C-M-Left>", smart_splits.resize_left, { desc = "Resize split/pane left" })
+      vim.keymap.set("n", "<C-M-Down>", smart_splits.resize_down, { desc = "Resize split/pane down" })
+      vim.keymap.set("n", "<C-M-Up>", smart_splits.resize_up, { desc = "Resize split/pane up" })
+      vim.keymap.set("n", "<C-M-Right>", smart_splits.resize_right, { desc = "Resize split/pane right" })
     end,
   },
 }
